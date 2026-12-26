@@ -1,0 +1,14 @@
+import type { ReactNode } from 'react';
+const base = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+const mk = (d: ReactNode) => (p: { size?: number }) => <svg {...base} width={p.size ?? 22} height={p.size ?? 22}>{d}</svg>;
+export const IconMinus = mk(<path d="M5 12h14" />);
+export const IconUndo = mk(<><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></>);
+export const IconReset = mk(<><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></>);
+export const IconChevronL = mk(<path d="m15 6-6 6 6 6" />);
+export const IconChevronR = mk(<path d="m9 6 6 6-6 6" />);
+export const IconCount = mk(<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" /></>);
+export const IconBars = mk(<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />);
+export const IconGear = mk(<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></>);
+export const IconPlus = mk(<path d="M12 5v14M5 12h14" />);
+export const IconClock = mk(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>);
+export const IconCompass = mk(<><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></>);

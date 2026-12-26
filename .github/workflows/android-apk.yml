@@ -1,0 +1,36 @@
+# Builds the Android app (APK) in GitHub's cloud. Free. Run it from the Actions tab: "Build Android APK" > "Run workflow".
+# When it finishes, open the run and download "tasbeeh-al-ehsan-debug-apk" at the bottom of the page.
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['apps/**', 'packages/**', 'package*.json', '.github/workflows/android-apk.yml']
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - name: Check
+        run: npm test
+      - name: Build the web app
+        working-directory: apps/pwa
+        run: npx vite build
+        env:
+          VITE_SHARE_URL: ${{ vars.SHARE_URL || 'https://tasbeehalehsan.github.io/' }}
+      - name: Copy it into the Android project
+        working-directory: apps/pwa
+        run: npx cap sync android
+      - name: Build the APK
+        working-directory: apps/pwa/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tasbeeh-al-ehsan-debug-apk
+          path: apps/pwa/android/app/build/outputs/apk/debug/app-debug.apk

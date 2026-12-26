@@ -1,0 +1,10 @@
+node_modules
+dist
+*.log
+.DS_Store
+apps/pwa/android/.gradle
+apps/pwa/android/build
+apps/pwa/android/app/build
+apps/pwa/android/local.properties
+apps/pwa/android/app/src/main/assets/public
+apps/pwa/android/app/src/main/assets/capacitor.*.json
