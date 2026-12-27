@@ -30,15 +30,14 @@ export function nextRamadan(y: number, m: number, d: number, adjust = 0): { y: n
 
 export function isRamadan(h: HijriDate): boolean { return h.month === 9; }
 
-/** Localised month name for a Hijri month number (1-12). */
+const MONTHS: Record<string, string[]> = {
+  en: ['Muharram', 'Safar', "Rabi' al-Awwal", "Rabi' al-Thani", 'Jumada al-Awwal', 'Jumada al-Thani', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhu al-Qi'dah", 'Dhu al-Hijjah'],
+  ar: ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'],
+  ur: ['محرم', 'صفر', 'ربیع الاول', 'ربیع الثانی', 'جمادی الاول', 'جمادی الثانی', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذوالقعدہ', 'ذوالحجہ'],
+};
+
+/** Month name for a Hijri month number (1-12). Built-in table, so it never depends on the phone's language data. */
 export function hijriMonthName(month: number, locale: string): string {
-  // pick a reference day inside that month of year 1448, then ask Intl for its month name
-  for (let i = 0; i < 400; i++) {
-    const t = new Date(Date.UTC(2026, 5, 1 + i, 12));
-    const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(t);
-    if (Number(parts.find((p) => p.type === 'month')!.value) === month && Number(parts.find((p) => p.type === 'day')!.value) === 10) {
-      return new Intl.DateTimeFormat(`${locale}-u-ca-islamic-umalqura`, { timeZone: 'UTC', month: 'long' }).format(t);
-    }
-  }
-  return String(month);
+  const list = MONTHS[locale] ?? MONTHS.en;
+  return list[(month - 1 + 12) % 12];
 }

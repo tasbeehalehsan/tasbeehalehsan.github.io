@@ -62,7 +62,7 @@ export function Home({ app }: { app: AppApi }) {
 
       <div className="row" style={{ justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span className="chip">{t('today')} <b>{n(today)}</b> / {n(settings.dailyGoal)}</span>
-        <span className="chip">{t('streak')} <b>{n(streakDays)}</b> {t(streakDays === 1 ? 'day' : 'days')}</span>
+        <span className="chip">{t('streak')} <b>{n(streakDays)}</b></span>
         <span className="chip">{t('all')} <b>{n(total)}</b></span>
       </div>
 

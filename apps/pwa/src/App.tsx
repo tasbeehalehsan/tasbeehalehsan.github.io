@@ -8,6 +8,7 @@ import { PrayerScreen } from './components/PrayerScreen';
 import { Onboarding } from './components/Onboarding';
 import { SupportSheet } from './components/SupportSheet';
 import { isNativeApp, scheduleAdhanAlerts } from './native/adhan';
+import { setSystemBarStyle } from './native/system';
 import { IconBars, IconClock, IconCount, IconGear } from './components/icons';
 
 type Tab = 'count' | 'prayer' | 'journey' | 'settings';
@@ -25,6 +26,7 @@ export default function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(r).getPropertyValue('--bg').trim() || '#0B1F2A');
   }, [language, theme, textSize, pattern]);
 
+  useEffect(() => { setSystemBarStyle(app.settings.theme !== 'sandstone'); }, [app.settings.theme]);
   // Android app only: keep the prayer-time alerts in step with the settings (and top up the 7-day window on every launch).
   const st = app.settings;
   useEffect(() => {

@@ -1,7 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { countsByDay, dayKey } from '@misbaha/core';
 import type { AppApi } from '../data/useApp';
 import { useI18n } from '../i18n';
+import { APP_CONFIG } from '../config/app.config';
+import { renderJourneyImage } from '../share/journeyImage';
+import { sharePicture, themeColors } from '../share/sharePicture';
 
 export function Journey({ app }: { app: AppApi }) {
   const { t, n, lang } = useI18n();
@@ -17,6 +20,25 @@ export function Journey({ app }: { app: AppApi }) {
     return out;
   }, [app.events, tz, lang]);
   const max = Math.max(1, ...days.map((d) => d.v));
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const flash = (m: string) => { setNote(m); setTimeout(() => setNote(''), 2500); };
+  const shareJourney = async () => {
+    setBusy(true);
+    try {
+      const date = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+      const text = `${t('journeyShareTitle')}\n${t('today')}: ${n(app.today)} · ${t('streak')}: ${n(app.streakDays)} · ${t('total')}: ${n(app.total)}${APP_CONFIG.shareUrl ? `\n\n${APP_CONFIG.name}: ${APP_CONFIG.shareUrl}` : ''}`;
+      const blob = await renderJourneyImage({
+        lang, appName: APP_CONFIG.name, appNameArabic: APP_CONFIG.nameArabic, title: t('journeyShareTitle'), date,
+        stats: [{ label: t('today'), value: n(app.today) }, { label: t('streak'), value: n(app.streakDays) }, { label: t('total'), value: n(app.total) }, { label: t('thisMonth'), value: n(app.month) }],
+        weekTitle: t('last7'), days: days.map((d) => ({ label: d.label, v: d.v, text: n(d.v) })), url: APP_CONFIG.shareUrl, colors: themeColors(),
+      });
+      const r = await sharePicture({ blob, filename: 'my-journey.png', text, title: t('journeyShareTitle') });
+      if (r === 'saved') flash(t('shareFallback'));
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') flash(`${t('shareFailed')} (${String((e as Error)?.message ?? e).slice(0, 60)})`);
+    } finally { setBusy(false); }
+  };
   const tile = (label: string, value: string) => (
     <div className="card" style={{ padding: '12px 14px', flex: 1 }}>
       <div className="muted" style={{ fontSize: '.75rem' }}>{label}</div>
@@ -25,7 +47,11 @@ export function Journey({ app }: { app: AppApi }) {
   );
   return (
     <main className="screen">
-      <h1 style={{ fontSize: '1.375rem', margin: 0 }}>{t('journey')}</h1>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h1 style={{ fontSize: '1.375rem', margin: 0 }}>{t('journey')}</h1>
+        <button className="chip" data-testid="journey-share" disabled={busy} onClick={shareJourney}>{busy ? t('sharing') : t('share')}</button>
+      </div>
+      {note && <div className="muted" role="status" style={{ fontSize: '.8125rem' }}>{note}</div>}
       <div className="row" style={{ gap: 10 }}>{tile(t('today'), n(app.today))}{tile(t('streak'), `${n(app.streakDays)}`)}</div>
       <div className="row" style={{ gap: 10 }}>{tile(t('total'), n(app.total))}{tile(app.def.name ?? t(app.def.nameKey), n(app.cur.lifetime))}</div>
       <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>

@@ -1,4 +1,5 @@
 import { dayNumber, duaIndexForDay } from './dua';
+import { hijriMonthName } from './hijri';
 import { qiblaBearing, distanceToKaabaKm, angleDiff, norm360, cardinal, headingFromOrientation, smoothHeading } from './qibla';
 import { describe, expect, it } from 'vitest';
 import {
@@ -205,4 +206,11 @@ describe('dua of the day', () => {
     expect(a).not.toBe(b);
   });
   it('dayNumber', () => { expect(dayNumber(1970, 1, 2)).toBe(1); });
+
+  it('Hijri month names come from the built-in table in all three languages', () => {
+    expect(hijriMonthName(7, 'en')).toBe('Rajab');
+    expect(hijriMonthName(9, 'ar')).toBe('رمضان');
+    expect(hijriMonthName(9, 'ur')).toBe('رمضان');
+    for (const l of ['en', 'ar', 'ur']) expect(new Set(Array.from({ length: 12 }, (_, k) => hijriMonthName(k + 1, l))).size).toBe(12);
+  });
 });

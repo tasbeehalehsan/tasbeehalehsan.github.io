@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { APP_CONFIG } from '../config/app.config';
 import { renderDuaImage } from '../share/duaImage';
+import { sharePicture, themeColors } from '../share/sharePicture';
 import { dayNumber, duaIndexForDay } from '@misbaha/core';
 import { DUAS } from '@misbaha/content';
 import type { Dua } from '@misbaha/content';
@@ -49,21 +50,13 @@ function DuaSheet({ app, dua: d, onClose }: { app: AppApi; dua: Dua; onClose: ()
   const share = async () => {
     setBusy(true);
     try {
-      const cs = getComputedStyle(document.documentElement);
-      const v = (n: string) => cs.getPropertyValue(n).trim();
       const blob = await renderDuaImage({
-        dua: d, lang, appName: APP_CONFIG.name, appNameArabic: APP_CONFIG.nameArabic, title: t('duaOfDay'), url: APP_CONFIG.shareUrl,
-        colors: { bg: v('--bg') || '#0B1F2A', surface: v('--surface') || '#12303D', accent: v('--accent') || '#E0B24F', text: v('--text') || '#EAF2EF', muted: v('--muted') || '#9DB3B0' },
+        dua: d, lang, appName: APP_CONFIG.name, appNameArabic: APP_CONFIG.nameArabic, title: t('duaOfDay'), url: APP_CONFIG.shareUrl, colors: themeColors(),
       });
-      const file = new File([blob], 'dua-of-the-day.png', { type: 'image/png' });
-      const data: ShareData = { files: [file], text: shareText, title: t('duaOfDay') };
-      if (navigator.canShare?.(data)) { await navigator.share(data); return; }
-      // No file sharing here (some browsers): save the picture and copy the text
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'dua-of-the-day.png'; document.body.appendChild(a); a.click(); a.remove();
-      try { await navigator.clipboard.writeText(shareText); } catch { /* ignore */ }
-      flash(t('shareFallback'));
+      const r = await sharePicture({ blob, filename: 'dua-of-the-day.png', text: shareText, title: t('duaOfDay') });
+      if (r === 'saved') flash(t('shareFallback'));
     } catch (e) {
-      if ((e as DOMException)?.name !== 'AbortError') flash(t('shareFailed')); // AbortError = user closed the share sheet
+      if ((e as Error)?.name !== 'AbortError') flash(`${t('shareFailed')} (${String((e as Error)?.message ?? e).slice(0, 60)})`);
     } finally { setBusy(false); }
   };
   return (

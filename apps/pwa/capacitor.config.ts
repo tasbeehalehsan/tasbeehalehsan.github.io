@@ -11,6 +11,8 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   android: { backgroundColor: '#0B1F2A' },
   plugins: {
+    // The app draws under the status bar; the page adds the space itself from these values
+    SystemBars: { insetsHandling: 'css' },
     LocalNotifications: { iconColor: '#E0B24F' },
   },
 };

@@ -1,3 +1,4 @@
+:root{--sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
 :root{
   --scale:1;
   --bg:#0B1F2A;--surface:#12303D;--border:#24424F;--text:#EAF2EF;--muted:#9DB3B0;
@@ -32,7 +33,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
 .ar{font-family:'Amiri',serif}
 #root{max-width:480px;margin:0 auto;min-height:100dvh;position:relative}
-.screen{min-height:100dvh;display:flex;flex-direction:column;padding:14px 18px calc(88px + env(safe-area-inset-bottom));gap:14px}
+.screen{min-height:100dvh;display:flex;flex-direction:column;padding:calc(14px + var(--sat)) 18px calc(88px + var(--sab));gap:14px}
 .row{display:flex;align-items:center}
 .muted{color:var(--muted)}
 .chip{font-size:.75rem;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:5px 11px;color:var(--muted)}
@@ -41,7 +42,7 @@ button:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
 .round:disabled{opacity:.4}
 .round.small{width:44px;height:44px;border-radius:22px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:20px}
-.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(444px,calc(100% - 36px));height:calc(60px * var(--scale));border-radius:30px;background:var(--surface);border:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;box-shadow:0 8px 24px var(--shadow)}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--sab));width:min(444px,calc(100% - 36px));height:calc(60px * var(--scale));border-radius:30px;background:var(--surface);border:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;box-shadow:0 8px 24px var(--shadow)}
 .nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.6875rem;color:var(--muted);height:100%;justify-content:center}
 .nav button[aria-current="page"]{color:var(--accent);font-weight:700}
 html[dir="rtl"] .flip{transform:scaleX(-1)}
@@ -62,13 +63,13 @@ html[dir="rtl"] .flip{transform:scaleX(-1)}
 .btn{height:52px;border-radius:26px;border:1px solid var(--border);background:transparent;font-weight:600;padding:0 22px}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
 .sheet-back{position:fixed;inset:0;background:rgba(3,10,14,.6);display:flex;align-items:flex-end;justify-content:center;z-index:20}
-.sheet{width:min(480px,100%);background:var(--surface);border-radius:28px 28px 0 0;border-top:1px solid var(--border);padding:12px 20px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.sheet{width:min(480px,100%);background:var(--surface);border-radius:28px 28px 0 0;border-top:1px solid var(--border);padding:12px 20px calc(22px + var(--sab));display:flex;flex-direction:column;gap:12px}
 .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);padding:8px 18px;border-radius:999px;font-weight:700;font-size:.875rem;z-index:30;animation:fade 1.6s forwards}
 @keyframes fade{0%{opacity:0;transform:translate(-50%,-8px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0}}
 .bar{border-radius:6px 6px 0 0;background:var(--accent);min-height:3px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01ms!important}}
 
-.qibla-screen{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:calc(16px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));width:min(480px,100%);margin:0 auto}
+.qibla-screen{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:calc(16px + var(--sat)) 20px calc(24px + var(--sab));width:min(480px,100%);margin:0 auto}
 .qibla-status{text-align:center;font-size:1.375rem;font-weight:700;min-height:2.2rem}
 .qibla-dial{width:min(78vw,330px);height:auto;align-self:center;flex-shrink:0}
 

@@ -8,6 +8,17 @@ import { computeDay, localYMD, PRAYER_ORDER, type PrayerName } from '@misbaha/pr
 import type { Settings } from '@misbaha/core';
 import { configOf, placeOf } from '../data/prayerHelpers';
 
+/** What the last scheduling attempt did, shown on the Prayer screen so problems are visible instead of silent. */
+export interface AlertStatus { count: number; error?: string }
+let status: AlertStatus | null = null;
+const listeners = new Set<() => void>();
+export const getAlertStatus = () => status;
+export const onAlertStatus = (cb: () => void) => { listeners.add(cb); return () => { listeners.delete(cb); }; };
+const setStatus = (s: AlertStatus) => { status = s; listeners.forEach((f) => f()); };
+const msg = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 120);
+const withTimeout = <T,>(p: Promise<T>, ms = 20000): Promise<T> =>
+  Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('no answer from the phone')), ms))]);
+
 export const isNativeApp = (): boolean => Capacitor.isNativePlatform();
 
 const CHANNEL = 'adhan';
@@ -49,7 +60,7 @@ export async function cancelAdhanAlerts(): Promise<void> {
 }
 
 /** (Re)builds the schedule from the current settings. Safe to call often. */
-export async function scheduleAdhanAlerts(s: Settings, texts: AlertTexts, now = new Date()): Promise<number> {
+async function scheduleInner(s: Settings, texts: AlertTexts, now: Date): Promise<number> {
   if (!isNativeApp()) return 0;
   const LN = await plugin();
   await cancelAdhanAlerts();
@@ -72,3 +83,23 @@ export async function scheduleAdhanAlerts(s: Settings, texts: AlertTexts, now = 
   if (notifications.length) await LN.schedule({ notifications });
   return notifications.length;
 }
+
+export async function scheduleAdhanAlerts(s: Settings, texts: AlertTexts, now = new Date()): Promise<number> {
+  try {
+    const n = await withTimeout(scheduleInner(s, texts, now));
+    setStatus({ count: n });
+    return n;
+  } catch (e) {
+    setStatus({ count: 0, error: msg(e) });
+    throw e;
+  }
+}
+
+/** Shows one alert about 10 seconds from now, so the user can check that notifications reach them. */
+export async function sendTestAlert(texts: AlertTexts): Promise<void> {
+  const LN = await plugin();
+  await LN.createChannel({ id: CHANNEL, name: texts.channel, importance: 5, visibility: 1, vibration: true, lights: true });
+  await LN.schedule({ notifications: [{ id: 9999, title: texts.title('fajr'), body: texts.body, channelId: CHANNEL, schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true } }] });
+}
+
+export { msg as alertErrorText, withTimeout };
