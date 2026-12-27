@@ -9,7 +9,7 @@ import { LocationSheet } from './LocationSheet';
 import { QiblaScreen } from './QiblaScreen';
 import { IconCompass } from './icons';
 import { PrayerSettingsSheet } from './PrayerSettingsSheet';
-import { alertErrorText, ensureExactAlarms, getAlertStatus, isNativeApp, onAlertStatus, requestAlertPermission, sendTestAlert, withTimeout } from '../native/adhan';
+import { alertErrorText, exactAlarmsAllowed, getAlertStatus, isNativeApp, onAlertStatus, requestAlertPermission, requestExactAlarms, sendTestAlert, withTimeout } from '../native/adhan';
 
 export function PrayerScreen({ app }: { app: AppApi }) {
   const { t, n, lang } = useI18n();
@@ -26,7 +26,6 @@ export function PrayerScreen({ app }: { app: AppApi }) {
       const ok = await withTimeout(requestAlertPermission());
       if (!ok) { setAlertMsg(t('alertDenied')); return; }
       app.update({ adhanAlerts: true });
-      await ensureExactAlarms();
     } catch (e) { setAlertMsg(`${t('alertError')}: ${alertErrorText(e)}`); }
   };
   const alertTexts = () => ({ title: (p: string) => t(p as never), body: t('alertBody'), channel: t('alertChannel') });
@@ -35,6 +34,13 @@ export function PrayerScreen({ app }: { app: AppApi }) {
     try { await withTimeout(sendTestAlert(alertTexts() as never)); setAlertMsg(t('alertTestSent')); }
     catch (e) { setAlertMsg(`${t('alertError')}: ${alertErrorText(e)}`); }
   };
+  const allowExact = async () => {
+    setAlertMsg('');
+    try { await withTimeout(requestExactAlarms(), 60000); setTimeout(() => app.update({ adhanAlerts: true }), 0); }
+    catch (e) { setAlertMsg(`${t('alertError')}: ${alertErrorText(e)}`); }
+  };
+  const [exactOk, setExactOk] = useState<boolean | null>(null);
+  useEffect(() => { if (isNativeApp() && s.adhanAlerts) exactAlarmsAllowed().then(setExactOk); }, [s.adhanAlerts, alertMsg]);
   const [, bump] = useState(0);
   useEffect(() => onAlertStatus(() => bump((x) => x + 1)), []);
   const st = getAlertStatus();
@@ -120,6 +126,12 @@ export function PrayerScreen({ app }: { app: AppApi }) {
           </div>
           {s.adhanAlerts && st && !st.error && <div className="muted" style={{ fontSize: '.75rem', marginTop: 6 }}>{n(st.count)} {t('alertCount')}</div>}
           {s.adhanAlerts && st?.error && <div style={{ fontSize: '.75rem', marginTop: 6, color: 'var(--danger, #ff8a80)' }}>{t('alertError')}: {st.error}</div>}
+          {s.adhanAlerts && exactOk === false && (
+            <div style={{ marginTop: 8 }}>
+              <div className="muted" style={{ fontSize: '.75rem' }}>{t('alertExactOff')}</div>
+              <button className="chip" style={{ marginTop: 6 }} data-testid="adhan-exact" onClick={allowExact}>{t('alertExactBtn')}</button>
+            </div>
+          )}
           {alertMsg && <div className="muted" role="status" style={{ fontSize: '.75rem', marginTop: 6 }}>{alertMsg}</div>}
           <button className="chip" style={{ marginTop: 10 }} data-testid="adhan-test" onClick={testAlert}>{t('alertTest')}</button>
         </div>

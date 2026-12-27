@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS } from '@misbaha/core';
 
 const scheduled: any[] = [];
 const cancelled: any[] = [];
+let exactState = 'denied';
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }));
 vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: {
@@ -11,6 +12,7 @@ vi.mock('@capacitor/local-notifications', () => ({
     getPending: async () => ({ notifications: [{ id: 99 }] }),
     cancel: async (x: any) => { cancelled.push(x); },
     createChannel: async () => {},
+    checkExactNotificationSetting: async () => ({ exact_alarm: exactState }),
     schedule: async (x: any) => { scheduled.push(...x.notifications); },
   },
 }));
@@ -38,5 +40,15 @@ describe('prayer alerts', () => {
     expect(new Set(scheduled.map((x) => x.id)).size).toBe(scheduled.length);
     const sorted = [...scheduled].sort((a, b) => a.schedule.at - b.schedule.at);
     expect(sorted[0].title).toBe('dhuhr'); // Dubai 26 Dec: Dhuhr is about 12:18, just after the 12:00 start
+  });
+  it('asks for exact alarms only when the phone already allows them (otherwise the plugin would wait on a system screen)', async () => {
+    const now = new Date('2026-12-26T08:00:00Z');
+    scheduled.length = 0; exactState = 'denied';
+    await scheduleAdhanAlerts({ ...DEFAULT_SETTINGS, adhanAlerts: true }, texts, now);
+    expect(scheduled.length).toBeGreaterThan(0);
+    expect(scheduled.every((x) => x.isExactNotification === false)).toBe(true);
+    scheduled.length = 0; exactState = 'granted';
+    await scheduleAdhanAlerts({ ...DEFAULT_SETTINGS, adhanAlerts: true }, texts, now);
+    expect(scheduled.every((x) => x.isExactNotification === true)).toBe(true);
   });
 });
