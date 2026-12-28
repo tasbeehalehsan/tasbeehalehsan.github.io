@@ -29,7 +29,7 @@ export function PrayerScreen({ app }: { app: AppApi }) {
       app.update({ adhanAlerts: true });
     } catch (e) { setAlertMsg(`${t('alertError')}: ${alertErrorText(e)}`); }
   };
-  const alertTexts = () => ({ title: (p: string) => t(p as never), body: t('alertBody'), channel: t('alertChannel') });
+  const alertTexts = () => ({ title: (p: string) => t(p as never), body: t('alertBody'), channel: t('alertChannel'), testTitle: t('alertTestTitle'), testBody: t('alertTestBody') });
   const testAlert = async () => {
     setAlertMsg('');
     try { await withTimeout(sendTestAlert(alertTexts() as never)); setAlertMsg(t('alertTestSent')); }

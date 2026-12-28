@@ -9,6 +9,8 @@ import { Onboarding } from './components/Onboarding';
 import { SupportSheet } from './components/SupportSheet';
 import { isNativeApp, scheduleAdhanAlerts } from './native/adhan';
 import { setSystemBarStyle } from './native/system';
+import { canAutoLocate, getDevicePosition, settingsForPosition } from './native/location';
+import { distanceKm } from './data/prayerHelpers';
 import { IconBars, IconClock, IconCount, IconGear } from './components/icons';
 
 type Tab = 'count' | 'prayer' | 'journey' | 'settings';
@@ -32,8 +34,32 @@ export default function App() {
   useEffect(() => {
     if (!app.ready || !isNativeApp()) return;
     const t = makeT(st.language);
-    scheduleAdhanAlerts(st, { title: (p) => t(p), body: t('alertBody'), channel: t('alertChannel') }).catch(() => {});
+    scheduleAdhanAlerts(st, { title: (p) => t(p), body: t('alertBody'), channel: t('alertChannel'), testTitle: t('alertTestTitle'), testBody: t('alertTestBody') }).catch(() => {});
   }, [app.ready, st.adhanAlerts, st.language, st.location, st.prayerMethod, st.hanafi, st.prayerOffsets]);
+
+  // Keep the prayer location in step with the phone (when switched on). Runs at launch and when the app comes back to the front, at most every 20 minutes.
+  const autoRef = useMemo(() => ({ last: 0, busy: false }), []);
+  const latest = useMemo(() => ({ st }), []); latest.st = st;
+  useEffect(() => {
+    if (!app.ready || !st.onboarded || !st.autoLocation) return;
+    const run = async () => {
+      if (autoRef.busy || Date.now() - autoRef.last < 20 * 60000) return;
+      autoRef.busy = true;
+      try {
+        if (!(await canAutoLocate())) return;
+        const pos = await getDevicePosition();
+        autoRef.last = Date.now();
+        const cur = latest.st.location;
+        if (distanceKm(pos.lat, pos.lon, cur.lat, cur.lon) >= 10 || cur.tz !== (Intl.DateTimeFormat().resolvedOptions().timeZone || cur.tz)) app.update(settingsForPosition(latest.st, pos));
+      } catch (e) {
+        if ((e as Error).message === 'denied') app.update({ autoLocation: false });
+      } finally { autoRef.busy = false; }
+    };
+    void run();
+    const onVis = () => { if (document.visibilityState === 'visible') void run(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [app.ready, st.onboarded, st.autoLocation]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ctx = useMemo(() => ({ t: makeT(language), lang: language, n: (x: number) => fmtNum(x, language) }), [language]);
   if (!app.ready) return null;

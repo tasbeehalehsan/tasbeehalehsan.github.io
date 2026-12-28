@@ -28,7 +28,7 @@ const DAYS_AHEAD = 7;
 /** sunrise is not a prayer, so it gets no alert */
 const ALERT_PRAYERS: PrayerName[] = PRAYER_ORDER.filter((p) => p !== 'sunrise');
 
-export interface AlertTexts { title: (p: PrayerName) => string; body: string; channel: string }
+export interface AlertTexts { title: (p: PrayerName) => string; body: string; channel: string; testTitle: string; testBody: string }
 
 /**
  * The plugin object is wrapped in a plain object on purpose. Returning or awaiting a Capacitor plugin object directly
@@ -87,7 +87,7 @@ async function scheduleInner(s: Settings, texts: AlertTexts, now: Date): Promise
   exactNow = exact;
   const place = placeOf(s), cfg = configOf(s);
   const base = localYMD(place.tz, now);
-  const notifications: { id: number; title: string; body: string; channelId: string; isExactNotification: boolean; schedule: { at: Date; allowWhileIdle: boolean } }[] = [];
+  const notifications: { id: number; title: string; body: string; channelId: string; smallIcon: string; isExactNotification: boolean; schedule: { at: Date; allowWhileIdle: boolean } }[] = [];
   for (let i = 0; i < DAYS_AHEAD; i++) {
     // calendar maths on a UTC date so month ends roll over correctly
     const dt = new Date(Date.UTC(base.y, base.m - 1, base.d + i));
@@ -95,7 +95,7 @@ async function scheduleInner(s: Settings, texts: AlertTexts, now: Date): Promise
     ALERT_PRAYERS.forEach((p, k) => {
       const at = day.times[p];
       if (at.getTime() <= now.getTime() + 5000) return;
-      notifications.push({ id: i * 10 + k + 1, title: texts.title(p), body: texts.body, channelId: CHANNEL, isExactNotification: exact, schedule: { at, allowWhileIdle: true } });
+      notifications.push({ id: i * 10 + k + 1, title: texts.title(p), body: texts.body, channelId: CHANNEL, smallIcon: 'ic_stat_adhan', isExactNotification: exact, schedule: { at, allowWhileIdle: true } });
     });
   }
   if (notifications.length) await LN.schedule({ notifications });
@@ -117,7 +117,7 @@ export async function scheduleAdhanAlerts(s: Settings, texts: AlertTexts, now = 
 export async function sendTestAlert(texts: AlertTexts): Promise<void> {
   const { LN } = await plugin();
   await LN.createChannel({ id: CHANNEL, name: texts.channel, importance: 5, visibility: 1, vibration: true, lights: true });
-  await LN.schedule({ notifications: [{ id: 9999, title: texts.title('fajr'), body: texts.body, channelId: CHANNEL, isExactNotification: await exactAlarmsAllowed(), schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true } }] });
+  await LN.schedule({ notifications: [{ id: 9999, title: texts.testTitle, body: texts.testBody, channelId: CHANNEL, smallIcon: 'ic_stat_adhan', isExactNotification: await exactAlarmsAllowed(), schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true } }] });
 }
 
 /**

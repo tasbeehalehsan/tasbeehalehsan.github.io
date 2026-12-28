@@ -25,3 +25,10 @@ export function nearestCity(lat: number, lon: number): City {
   return best;
 }
 export const localeOf = (lang: LangId) => (lang === 'en' ? 'en-GB' : lang === 'ar' ? 'ar-u-nu-arab' : 'ur-u-nu-arabext');
+
+/** Great-circle distance in km. */
+export function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number): number {
+  const rad = (x: number) => (x * Math.PI) / 180;
+  const a = Math.sin(rad(bLat - aLat) / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(rad(bLon - aLon) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(a));
+}

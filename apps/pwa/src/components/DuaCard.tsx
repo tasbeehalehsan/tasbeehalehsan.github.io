@@ -43,6 +43,8 @@ function DuaSheet({ app, dua: d, onClose }: { app: AppApi; dua: Dua; onClose: ()
   const addWith = (target: number) => { app.addTasbeeh(d.title, d.arabic, target); setNote(t('addedToCounter')); setTimeout(onClose, 900); };
   const plain = `${d.arabic}\n\n${meaning(d, lang)}\n\n${d.ref}`;
   const shareText = `${t('shareText')}\n\n${plain}${APP_CONFIG.shareUrl ? `\n\n${APP_CONFIG.name}: ${APP_CONFIG.shareUrl}` : ''}`;
+  // The picture already carries the dua and both translations, so the post text is just the link.
+  const postText = APP_CONFIG.shareUrl ? `${APP_CONFIG.name}: ${APP_CONFIG.shareUrl}` : t('duaOfDay');
   const flash = (m: string) => { setNote(m); setTimeout(() => setNote(''), 2500); };
   const copy = async () => {
     try { await navigator.clipboard.writeText(shareText); flash(t('copied')); } catch { flash(t('shareFailed')); }
@@ -51,9 +53,9 @@ function DuaSheet({ app, dua: d, onClose }: { app: AppApi; dua: Dua; onClose: ()
     setBusy(true);
     try {
       const blob = await renderDuaImage({
-        dua: d, lang, appName: APP_CONFIG.name, appNameArabic: APP_CONFIG.nameArabic, title: t('duaOfDay'), url: APP_CONFIG.shareUrl, colors: themeColors(),
+        dua: d, lang, title: t('duaOfDay'), colors: themeColors(),
       });
-      const r = await sharePicture({ blob, filename: 'dua-of-the-day.png', text: shareText, title: t('duaOfDay') });
+      const r = await sharePicture({ blob, filename: 'dua-of-the-day.png', text: postText, title: t('duaOfDay') });
       if (r === 'saved') flash(t('shareFallback'));
     } catch (e) {
       if ((e as Error)?.name !== 'AbortError') flash(`${t('shareFailed')} (${String((e as Error)?.message ?? e).slice(0, 60)})`);

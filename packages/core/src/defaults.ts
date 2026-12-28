@@ -39,6 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   userName: '',
   customTasbeehs: [],
   location: { cityId: 'dubai', name: 'Dubai', lat: 25.2048, lon: 55.2708, tz: 'Asia/Dubai' },
+  autoLocation: true,
   prayerMethod: 'dubai',
   hanafi: false,
   prayerOffsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },

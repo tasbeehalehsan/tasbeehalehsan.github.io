@@ -61,6 +61,8 @@ export interface Settings {
   /** Tasbeehs the user added, for example from the Dua of the Day. Stored only on the phone. */
   customTasbeehs: TasbeehDef[];
   location: Location;
+  /** Keep the prayer location in step with the phone's location. Manual choices switch this off. */
+  autoLocation: boolean;
   prayerMethod: PrayerMethodId;
   hanafi: boolean;
   /** minutes added to each prayer time, -15..+15 */

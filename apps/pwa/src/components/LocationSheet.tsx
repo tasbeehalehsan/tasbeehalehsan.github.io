@@ -3,6 +3,7 @@ import { CITIES } from '@misbaha/content';
 import type { City } from '@misbaha/content';
 import type { AppApi } from '../data/useApp';
 import { useI18n } from '../i18n';
+import { getDevicePosition, settingsForPosition } from '../native/location';
 import { nearestCity } from '../data/prayerHelpers';
 
 export function LocationSheet({ app, onClose }: { app: AppApi; onClose: () => void }) {
@@ -19,23 +20,23 @@ export function LocationSheet({ app, onClose }: { app: AppApi; onClose: () => vo
   }, [q]);
 
   const pickCity = (c: City) => {
-    app.update({ location: { cityId: c.id, name: c.en, lat: c.lat, lon: c.lon, tz: c.tz }, prayerMethod: c.method, hanafi: !!c.hanafi });
+    app.update({ location: { cityId: c.id, name: c.en, lat: c.lat, lon: c.lon, tz: c.tz }, prayerMethod: c.method, hanafi: !!c.hanafi, autoLocation: false });
     onClose();
   };
   const useCoords = (la: number, lo: number, name: string) => {
     const n = nearestCity(la, lo);
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || n.tz;
-    app.update({ location: { cityId: 'custom', name, lat: la, lon: lo, tz }, prayerMethod: n.method, hanafi: !!n.hanafi });
+    app.update({ location: { cityId: 'custom', name, lat: la, lon: lo, tz }, prayerMethod: n.method, hanafi: !!n.hanafi, autoLocation: false });
     onClose();
   };
-  const locate = () => {
-    if (!('geolocation' in navigator)) { setMsg(t('locationDenied')); return; }
+  const locate = async () => {
     setBusy(true); setMsg(t('locating'));
-    navigator.geolocation.getCurrentPosition(
-      (p) => { setBusy(false); useCoords(+p.coords.latitude.toFixed(4), +p.coords.longitude.toFixed(4), t('myLocation')); },
-      () => { setBusy(false); setMsg(t('locationDenied')); },
-      { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 },
-    );
+    try {
+      const pos = await getDevicePosition();
+      app.update({ ...settingsForPosition(app.settings, pos), autoLocation: true });
+      onClose();
+    } catch { setMsg(t('locationDenied')); }
+    finally { setBusy(false); }
   };
   const la = Number(lat), lo = Number(lon);
   const coordsOk = lat !== '' && lon !== '' && la >= -90 && la <= 90 && lo >= -180 && lo <= 180;
@@ -48,6 +49,10 @@ export function LocationSheet({ app, onClose }: { app: AppApi; onClose: () => vo
           <button className="btn" style={{ height: 40, padding: '0 16px' }} onClick={onClose}>{t('close')}</button>
         </div>
         <button className="btn primary" disabled={busy} onClick={locate}>{t('useMyLocation')}</button>
+        <label className="row" style={{ justifyContent: 'space-between', gap: 12, fontSize: '.875rem' }}>
+          <span style={{ lineHeight: 1.4 }}>{t('autoLocation')}<br /><span className="muted" style={{ fontSize: '.75rem' }}>{t('autoLocationHint')}</span></span>
+          <button className="chip" data-testid="auto-location" aria-pressed={app.settings.autoLocation} onClick={() => { if (app.settings.autoLocation) app.update({ autoLocation: false }); else void locate(); }}>{app.settings.autoLocation ? t('on') : t('off')}</button>
+        </label>
         {msg && <div className="muted" style={{ fontSize: '.8125rem' }} role="status">{msg}</div>}
         <input id="city-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('searchCity')} aria-label={t('searchCity')}
           style={{ height: 46, borderRadius: 14, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', padding: '0 14px', font: 'inherit' }} />

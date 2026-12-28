@@ -18,7 +18,7 @@ vi.mock('@capacitor/local-notifications', () => ({
 }));
 import { scheduleAdhanAlerts } from './adhan';
 
-const texts = { title: (p: string) => p, body: 'time', channel: 'Prayer times' };
+const texts = { title: (p: string) => p, body: 'time', channel: 'Prayer times', testTitle: 'Test', testBody: 'ok' };
 
 describe('prayer alerts', () => {
   it('does nothing when switched off, and clears old alerts', async () => {

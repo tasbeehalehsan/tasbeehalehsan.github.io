@@ -27,11 +27,12 @@ export function Journey({ app }: { app: AppApi }) {
     setBusy(true);
     try {
       const date = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
-      const text = `${t('journeyShareTitle')}\n${t('today')}: ${n(app.today)} · ${t('streak')}: ${n(app.streakDays)} · ${t('total')}: ${n(app.total)}${APP_CONFIG.shareUrl ? `\n\n${APP_CONFIG.name}: ${APP_CONFIG.shareUrl}` : ''}`;
+      // The picture carries the numbers, so the post text is just the link.
+      const text = APP_CONFIG.shareUrl ? `${APP_CONFIG.name}: ${APP_CONFIG.shareUrl}` : t('journeyShareTitle');
       const blob = await renderJourneyImage({
-        lang, appName: APP_CONFIG.name, appNameArabic: APP_CONFIG.nameArabic, title: t('journeyShareTitle'), date,
+        lang, title: t('journeyShareTitle'), date,
         stats: [{ label: t('today'), value: n(app.today) }, { label: t('streak'), value: n(app.streakDays) }, { label: t('total'), value: n(app.total) }, { label: t('thisMonth'), value: n(app.month) }],
-        weekTitle: t('last7'), days: days.map((d) => ({ label: d.label, v: d.v, text: n(d.v) })), url: APP_CONFIG.shareUrl, colors: themeColors(),
+        weekTitle: t('last7'), days: days.map((d) => ({ label: d.label, v: d.v, text: n(d.v) })), colors: themeColors(),
       });
       const r = await sharePicture({ blob, filename: 'my-journey.png', text, title: t('journeyShareTitle') });
       if (r === 'saved') flash(t('shareFallback'));

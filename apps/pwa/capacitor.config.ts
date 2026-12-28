@@ -13,7 +13,7 @@ const config: CapacitorConfig = {
   plugins: {
     // The app draws under the status bar; the page adds the space itself from these values
     SystemBars: { insetsHandling: 'css' },
-    LocalNotifications: { iconColor: '#E0B24F' },
+    LocalNotifications: { iconColor: '#E0B24F', smallIcon: 'ic_stat_adhan' },
   },
 };
 export default config;
