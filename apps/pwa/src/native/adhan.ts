@@ -30,14 +30,20 @@ const ALERT_PRAYERS: PrayerName[] = PRAYER_ORDER.filter((p) => p !== 'sunrise');
 
 export interface AlertTexts { title: (p: PrayerName) => string; body: string; channel: string }
 
+/**
+ * The plugin object is wrapped in a plain object on purpose. Returning or awaiting a Capacitor plugin object directly
+ * makes JavaScript ask it for a "then" method, which on the phone is sent to the native side and never answers.
+ * (That was why every alert action hung with "no answer from the phone".)
+ */
 async function plugin() {
-  return (await import('@capacitor/local-notifications')).LocalNotifications;
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  return { LN: LocalNotifications };
 }
 
 /** Asks the phone for permission. Returns true if alerts may be shown. */
 export async function requestAlertPermission(): Promise<boolean> {
   if (!isNativeApp()) return false;
-  const LN = await plugin();
+  const { LN } = await plugin();
   const cur = await LN.checkPermissions();
   if (cur.display === 'granted') return true;
   const ok = (await LN.requestPermissions()).display === 'granted';
@@ -51,20 +57,20 @@ export async function requestAlertPermission(): Promise<boolean> {
  */
 export async function exactAlarmsAllowed(): Promise<boolean> {
   try {
-    const LN = await plugin();
+    const { LN } = await plugin();
     return (await withTimeout(LN.checkExactNotificationSetting(), 5000)).exact_alarm === 'granted';
   } catch { return false; }
 }
 
 /** Opens the phone's "Alarms & reminders" switch for this app. Resolves when the user comes back (or never, if the phone has no such screen). */
 export async function requestExactAlarms(): Promise<void> {
-  const LN = await plugin();
+  const { LN } = await plugin();
   await LN.changeExactNotificationSetting();
 }
 
 export async function cancelAdhanAlerts(): Promise<void> {
   if (!isNativeApp()) return;
-  const LN = await plugin();
+  const { LN } = await plugin();
   const pending = await LN.getPending();
   if (pending.notifications.length) await LN.cancel({ notifications: pending.notifications });
 }
@@ -72,7 +78,7 @@ export async function cancelAdhanAlerts(): Promise<void> {
 /** (Re)builds the schedule from the current settings. Safe to call often. */
 async function scheduleInner(s: Settings, texts: AlertTexts, now: Date): Promise<number> {
   if (!isNativeApp()) return 0;
-  const LN = await plugin();
+  const { LN } = await plugin();
   await cancelAdhanAlerts();
   if (!s.adhanAlerts) return 0;
   await LN.createChannel({ id: CHANNEL, name: texts.channel, importance: 5, visibility: 1, vibration: true, lights: true });
@@ -109,7 +115,7 @@ export async function scheduleAdhanAlerts(s: Settings, texts: AlertTexts, now = 
 
 /** Shows one alert about 10 seconds from now, so the user can check that notifications reach them. */
 export async function sendTestAlert(texts: AlertTexts): Promise<void> {
-  const LN = await plugin();
+  const { LN } = await plugin();
   await LN.createChannel({ id: CHANNEL, name: texts.channel, importance: 5, visibility: 1, vibration: true, lights: true });
   await LN.schedule({ notifications: [{ id: 9999, title: texts.title('fajr'), body: texts.body, channelId: CHANNEL, isExactNotification: await exactAlarmsAllowed(), schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true } }] });
 }
@@ -128,11 +134,11 @@ export async function runAlertDiagnostics(onLine: (line: string) => void): Promi
     try { log(`${name} OK ${JSON.stringify(await withTimeout(fn(), ms))}`); }
     catch (e) { log(`${name} FAILED: ${msg(e)}`); }
   };
-  let LN: Awaited<ReturnType<typeof plugin>> | undefined;
-  await step('load plugin code', async () => { LN = await plugin(); return 'loaded'; });
-  if (!LN) return;
-  const ln = LN;
-  await step('control: Share.canShare', async () => (await import('@capacitor/share')).Share.canShare());
+  let box: Awaited<ReturnType<typeof plugin>> | undefined;
+  await step('load plugin code', async () => { box = await plugin(); return 'loaded'; });
+  if (!box) return;
+  const ln = box.LN;
+  await step('control: Share.canShare', async () => { const { Share } = await import('@capacitor/share'); return Share.canShare(); });
   await step('checkPermissions', () => ln.checkPermissions());
   await step('checkExactNotificationSetting', () => ln.checkExactNotificationSetting());
   await step('createChannel', async () => { await ln.createChannel({ id: CHANNEL, name: 'Prayer alerts', importance: 5, visibility: 1, vibration: true, lights: true }); return 'done'; });
