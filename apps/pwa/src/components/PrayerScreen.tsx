@@ -9,7 +9,8 @@ import { LocationSheet } from './LocationSheet';
 import { QiblaScreen } from './QiblaScreen';
 import { IconCompass } from './icons';
 import { PrayerSettingsSheet } from './PrayerSettingsSheet';
-import { alertErrorText, exactAlarmsAllowed, getAlertStatus, isNativeApp, onAlertStatus, requestAlertPermission, requestExactAlarms, sendTestAlert, withTimeout } from '../native/adhan';
+import { alertErrorText, exactAlarmsAllowed, getAlertStatus, isNativeApp, onAlertStatus, requestAlertPermission, requestExactAlarms, runAlertDiagnostics, sendTestAlert, withTimeout } from '../native/adhan';
+import { APP_VERSION } from '../version';
 
 export function PrayerScreen({ app }: { app: AppApi }) {
   const { t, n, lang } = useI18n();
@@ -34,6 +35,9 @@ export function PrayerScreen({ app }: { app: AppApi }) {
     try { await withTimeout(sendTestAlert(alertTexts() as never)); setAlertMsg(t('alertTestSent')); }
     catch (e) { setAlertMsg(`${t('alertError')}: ${alertErrorText(e)}`); }
   };
+  const [diag, setDiag] = useState<string[]>([]);
+  const [diagBusy, setDiagBusy] = useState(false);
+  const runDiag = async () => { setDiag([]); setDiagBusy(true); try { await runAlertDiagnostics((l) => setDiag((d) => [...d, l])); } finally { setDiagBusy(false); } };
   const allowExact = async () => {
     setAlertMsg('');
     try { await withTimeout(requestExactAlarms(), 60000); setTimeout(() => app.update({ adhanAlerts: true }), 0); }
@@ -134,6 +138,8 @@ export function PrayerScreen({ app }: { app: AppApi }) {
           )}
           {alertMsg && <div className="muted" role="status" style={{ fontSize: '.75rem', marginTop: 6 }}>{alertMsg}</div>}
           <button className="chip" style={{ marginTop: 10 }} data-testid="adhan-test" onClick={testAlert}>{t('alertTest')}</button>
+          <button className="chip" style={{ marginTop: 10, marginInlineStart: 8 }} data-testid="adhan-diag" disabled={diagBusy} onClick={runDiag}>Check alerts (v{APP_VERSION})</button>
+          {diag.length > 0 && <pre data-testid="adhan-diag-out" dir="ltr" style={{ fontSize: '.65rem', whiteSpace: 'pre-wrap', wordBreak: 'break-word', marginTop: 8, textAlign: 'left', userSelect: 'text' }}>{diag.join('\n')}</pre>}
         </div>
       ) : (
         <div className="muted" style={{ fontSize: '.75rem', lineHeight: 1.5 }}>{t('adhanNote')}</div>

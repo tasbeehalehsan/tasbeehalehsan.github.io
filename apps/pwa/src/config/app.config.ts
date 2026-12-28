@@ -1,3 +1,4 @@
+import { APP_VERSION } from '../version';
 /**
  * The ONE place for names and switches. Rename the app here; nothing else is hard-coded.
  */
@@ -8,7 +9,7 @@ export const APP_CONFIG = {
   subtitle: 'Digital Tasbeeh',
   supportEmail: 'support.tasbeeh.app@gmail.com',
   developer: 'Muhammad Kashif',
-  version: '0.1.0',
+  version: APP_VERSION,
   /** Public web address of the app, printed on shared dua pictures and added to the share text.
    *  Set at build time with VITE_SHARE_URL (for example https://your-domain). Empty = no link is added. */
   shareUrl: (import.meta.env.VITE_SHARE_URL as string | undefined) ?? '',

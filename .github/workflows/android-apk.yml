@@ -1,5 +1,5 @@
 # Builds the Android app (APK) in GitHub's cloud. Free. Run it from the Actions tab: "Build Android APK" > "Run workflow".
-# When it finishes, open the run and download "tasbeeh-al-ehsan-debug-apk" at the bottom of the page.
+# When it finishes, open the run and download "Tasbeeh-Al-Ehsan-v<version>-apk" at the bottom of the page.
 name: Build Android APK
 on:
   workflow_dispatch:
@@ -27,10 +27,21 @@ jobs:
       - name: Copy it into the Android project
         working-directory: apps/pwa
         run: npx cap sync android
+      - name: Read the version number
+        id: ver
+        run: |
+          V=$(node -p "require('./apps/pwa/package.json').version")
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          echo "code=$(node -p "const [a,b,c]='$V'.split('.').map(Number); a*10000+b*100+c")" >> "$GITHUB_OUTPUT"
       - name: Build the APK
         working-directory: apps/pwa/android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        env:
+          APP_VERSION: ${{ steps.ver.outputs.v }}
+          APP_VERSION_CODE: ${{ steps.ver.outputs.code }}
+      - name: Name the file with the version
+        run: cp apps/pwa/android/app/build/outputs/apk/debug/app-debug.apk "Tasbeeh-Al-Ehsan-v${{ steps.ver.outputs.v }}.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: tasbeeh-al-ehsan-debug-apk
-          path: apps/pwa/android/app/build/outputs/apk/debug/app-debug.apk
+          name: Tasbeeh-Al-Ehsan-v${{ steps.ver.outputs.v }}-apk
+          path: Tasbeeh-Al-Ehsan-v${{ steps.ver.outputs.v }}.apk

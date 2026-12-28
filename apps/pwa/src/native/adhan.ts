@@ -7,6 +7,7 @@ import { Capacitor } from '@capacitor/core';
 import { computeDay, localYMD, PRAYER_ORDER, type PrayerName } from '@misbaha/prayer';
 import type { Settings } from '@misbaha/core';
 import { configOf, placeOf } from '../data/prayerHelpers';
+import { APP_VERSION } from '../version';
 
 /** What the last scheduling attempt did, shown on the Prayer screen so problems are visible instead of silent. */
 export interface AlertStatus { count: number; error?: string; exact?: boolean }
@@ -111,6 +112,33 @@ export async function sendTestAlert(texts: AlertTexts): Promise<void> {
   const LN = await plugin();
   await LN.createChannel({ id: CHANNEL, name: texts.channel, importance: 5, visibility: 1, vibration: true, lights: true });
   await LN.schedule({ notifications: [{ id: 9999, title: texts.title('fajr'), body: texts.body, channelId: CHANNEL, isExactNotification: await exactAlarmsAllowed(), schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true } }] });
+}
+
+/**
+ * Step-by-step check of the phone's notification plugin. Every step has its own short time limit and is reported with
+ * how long it took, so a step that never answers is named instead of the whole thing silently hanging.
+ */
+export async function runAlertDiagnostics(onLine: (line: string) => void): Promise<void> {
+  const t0 = Date.now();
+  const log = (l: string) => onLine(`${String(Date.now() - t0).padStart(5)} ms  ${l}`);
+  log(`app v${APP_VERSION}, platform ${Capacitor.getPlatform()}, native ${Capacitor.isNativePlatform()}`);
+  log(`plugin registered: ${Capacitor.isPluginAvailable('LocalNotifications')}`);
+  const step = async (name: string, fn: () => Promise<unknown>, ms = 6000) => {
+    log(`${name} ...`);
+    try { log(`${name} OK ${JSON.stringify(await withTimeout(fn(), ms))}`); }
+    catch (e) { log(`${name} FAILED: ${msg(e)}`); }
+  };
+  let LN: Awaited<ReturnType<typeof plugin>> | undefined;
+  await step('load plugin code', async () => { LN = await plugin(); return 'loaded'; });
+  if (!LN) return;
+  const ln = LN;
+  await step('control: Share.canShare', async () => (await import('@capacitor/share')).Share.canShare());
+  await step('checkPermissions', () => ln.checkPermissions());
+  await step('checkExactNotificationSetting', () => ln.checkExactNotificationSetting());
+  await step('createChannel', async () => { await ln.createChannel({ id: CHANNEL, name: 'Prayer alerts', importance: 5, visibility: 1, vibration: true, lights: true }); return 'done'; });
+  await step('listChannels', () => ln.listChannels());
+  await step('getPending', () => ln.getPending());
+  log('finished');
 }
 
 export { msg as alertErrorText, withTimeout };
