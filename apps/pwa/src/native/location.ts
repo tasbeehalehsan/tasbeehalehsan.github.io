@@ -25,7 +25,8 @@ export async function getDevicePosition(): Promise<DevicePosition> {
       return { lat: +p.coords.latitude.toFixed(4), lon: +p.coords.longitude.toFixed(4) };
     } catch (e) {
       const m = String((e as Error)?.message ?? e).toLowerCase();
-      throw new Error(m.includes('denied') ? 'denied' : m.includes('timeout') ? 'timeout' : 'unavailable');
+      const why = m.includes('denied') ? 'denied' : m.includes('timeout') ? 'timeout' : 'unavailable';
+      throw new Error(`${why}: ${String((e as Error)?.message ?? e).slice(0, 80)}`);
     }
   }
   if (!('geolocation' in navigator)) throw new Error('unavailable');

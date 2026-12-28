@@ -52,7 +52,7 @@ export default function App() {
         const cur = latest.st.location;
         if (distanceKm(pos.lat, pos.lon, cur.lat, cur.lon) >= 10 || cur.tz !== (Intl.DateTimeFormat().resolvedOptions().timeZone || cur.tz)) app.update(settingsForPosition(latest.st, pos));
       } catch (e) {
-        if ((e as Error).message === 'denied') app.update({ autoLocation: false });
+        if ((e as Error).message.startsWith('denied')) app.update({ autoLocation: false });
       } finally { autoRef.busy = false; }
     };
     void run();

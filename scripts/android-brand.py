@@ -23,16 +23,20 @@ if 'POST_NOTIFICATIONS' not in m:
 ''').replace('android:allowBackup="true"','android:allowBackup="false"')
     open(p,'w').write(m)
 
-# Status-bar notification icon: Android shows only the shape (white on transparent), so a crescent and star silhouette.
-import math
+# Status-bar notification icon: Android shows only the shape, so the app logo is drawn as a white rounded square with the
+# calligraphy cut out (transparent).
+import numpy as np, os
+src=np.asarray(icon.convert('RGB')).astype(float).mean(axis=2)
+text=(src>112)  # gold calligraphy is bright; the green ground and the faint frame line are darker
 for d,px in {'mdpi':24,'hdpi':36,'xhdpi':48,'xxhdpi':72,'xxxhdpi':96}.items():
-    S=px*8; im=Image.new('L',(S,S),0); dr=ImageDraw.Draw(im)
-    r=S*0.40; cx=S*0.46; cy=S*0.5
-    dr.ellipse((cx-r,cy-r,cx+r,cy+r),fill=255)
-    dr.ellipse((cx-r+S*0.17,cy-r*0.86,cx+r+S*0.17-S*0.04,cy+r*0.86),fill=0)
-    sx,sy,R=S*0.70,S*0.34,S*0.11; pts=[]
-    for i in range(10):
-        a=-math.pi/2+i*math.pi/5; rr=R if i%2==0 else R*0.42; pts.append((sx+rr*math.cos(a),sy+rr*math.sin(a)))
-    dr.polygon(pts,fill=255)
-    a=im.resize((px,px),Image.LANCZOS); out=Image.new('RGBA',(px,px),(255,255,255,0)); out.putalpha(a)
-    import os; os.makedirs(f'{M}res/drawable-{d}',exist_ok=True); out.save(f'{M}res/drawable-{d}/ic_stat_adhan.png')
+    S=512
+    mask=Image.new('L',(S,S),0); ImageDraw.Draw(mask).rounded_rectangle((8,8,S-9,S-9),radius=110,fill=255)
+    alpha=np.asarray(mask).copy(); alpha[text]=0
+    big=Image.fromarray(alpha.astype('uint8'),'L').resize((px,px),Image.LANCZOS)
+    out=Image.new('RGBA',(px,px),(255,255,255,0)); out.putalpha(big)
+    os.makedirs(f'{M}res/drawable-{d}',exist_ok=True); out.save(f'{M}res/drawable-{d}/ic_stat_adhan.png')
+# Location permissions (the Geolocation plugin does not declare them itself). Used only to pick prayer times on the phone.
+m=open(p_ := M+'AndroidManifest.xml').read()
+if 'ACCESS_COARSE_LOCATION' not in m:
+    m=m.replace('    <uses-permission android:name="android.permission.VIBRATE" />','    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n    <uses-permission android:name="android.permission.VIBRATE" />')
+    open(p_,'w').write(m)

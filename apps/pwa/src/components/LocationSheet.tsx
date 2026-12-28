@@ -35,7 +35,7 @@ export function LocationSheet({ app, onClose }: { app: AppApi; onClose: () => vo
       const pos = await getDevicePosition();
       app.update({ ...settingsForPosition(app.settings, pos), autoLocation: true });
       onClose();
-    } catch { setMsg(t('locationDenied')); }
+    } catch (e) { setMsg(`${t('locationDenied')} (${String((e as Error)?.message ?? e).slice(0, 90)})`); }
     finally { setBusy(false); }
   };
   const la = Number(lat), lo = Number(lon);
