@@ -8,9 +8,9 @@ import { nextPrayer, countdownParts, localYMD } from '@misbaha/prayer';
 import { useNow } from '../data/useNow';
 import { configOf, placeOf } from '../data/prayerHelpers';
 import { DuaCard } from './DuaCard';
-import { IconChevronL, IconChevronR, IconMinus, IconReset, IconUndo } from './icons';
+import { IconBook, IconChevronL, IconChevronR, IconMinus, IconQr, IconReset, IconUndo } from './icons';
 
-export function Home({ app }: { app: AppApi }) {
+export function Home({ app, onShare, onOpenAzkar, duaSignal }: { app: AppApi; onShare: () => void; onOpenAzkar: () => void; duaSignal: number }) {
   const { t, n, lang } = useI18n();
   const { def, settings, cur, today, streakDays, total, roundFlash } = app;
   const list = app.tasbeehs;
@@ -37,9 +37,12 @@ export function Home({ app }: { app: AppApi }) {
   return (
     <main className="screen">
       {toast && <div className="toast" role="status">{t('roundDone')}</div>}
-      <div data-testid="greeting" style={{ lineHeight: lang === 'en' ? 1.3 : 1.8 }}>
-        <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{t('greeting')}{settings.userName.trim() ? `${lang === 'en' ? ',' : '،'} ${settings.userName.trim()}` : ''}</div>
-        <div className="muted" style={{ fontSize: '.875rem' }}>{t('blessing')}</div>
+      <div className="row" style={{ justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
+        <div data-testid="greeting" style={{ lineHeight: lang === 'en' ? 1.3 : 1.8, minWidth: 0 }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{t('greeting')}{settings.userName.trim() ? `${lang === 'en' ? ',' : '،'} ${settings.userName.trim()}` : ''}</div>
+          <div className="muted" style={{ fontSize: '.875rem' }}>{t('blessing')}</div>
+        </div>
+        <button className="round small" data-testid="share-app" aria-label={t('shareApp')} onClick={onShare} style={{ color: 'var(--accent)', flexShrink: 0 }}><IconQr size={22} /></button>
       </div>
       <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
         <div className="muted" style={{ fontSize: '.8125rem', lineHeight: 1.4, minWidth: 0 }}>{greg}{hijri ? ` · ${hijri}` : ''}</div>
@@ -72,7 +75,12 @@ export function Home({ app }: { app: AppApi }) {
         <div className="ctl"><button className="round" aria-label={t('reset')} disabled={cur.round === 0} onClick={app.reset}><IconReset size={24} /></button><span>{t('reset')}</span></div>
       </div>
 
-      <DuaCard app={app} />
+      <DuaCard app={app} openSignal={duaSignal} />
+      <button className="card" data-testid="azkar-banner" onClick={onOpenAzkar} style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'start' }}>
+        <span style={{ width: 40, height: 40, borderRadius: 20, background: 'var(--pad)', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><IconBook size={20} /></span>
+        <span style={{ flex: 1, minWidth: 0, lineHeight: 1.4 }}><b style={{ color: 'var(--accent)', display: 'block' }}>{t('azkarBanner')}</b><span className="muted" style={{ fontSize: '.8125rem' }}>{t('azkarBannerSub')}</span></span>
+        <span className="flip muted"><IconChevronR size={20} /></span>
+      </button>
     </main>
   );
 }

@@ -70,6 +70,16 @@ export interface Settings {
   hour12: boolean;
   /** shift the Hijri date, -2..+2 days */
   hijriAdjust: number;
+  /** Dua of the Day reminder (Android app only) */
+  duaReminder: boolean;
+  /** 'maghrib' = about 15 minutes after Maghrib; 'fixed' = at duaReminderTime */
+  duaReminderMode: 'maghrib' | 'fixed';
+  /** 24-hour "HH:MM", used when the mode is 'fixed' */
+  duaReminderTime: string;
+  /** Show the Good Deed Account on the Journey screen */
+  ledgerVisible: boolean;
+  /** Once a day, when leaving with the Android back button, show a short summary of today */
+  exitSummary: boolean;
 }
 
 export interface TasbeehState {

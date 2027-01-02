@@ -6,3 +6,4 @@ export * from './support';
 export * from './hijri';
 export * from './qibla';
 export * from './dua';
+export * from './hasanat';

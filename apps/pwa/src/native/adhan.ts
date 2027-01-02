@@ -1,7 +1,7 @@
 /**
  * Prayer-time alerts for the Android app. Everything is scheduled on the phone with local notifications:
  * no server, no push service, no keys. In a browser or on iPhone this file does nothing.
- * We schedule the next 7 days; the app re-schedules every time it opens or a related setting changes.
+ * We schedule the next 30 days; the app re-schedules every time it opens or a related setting changes.
  */
 import { Capacitor } from '@capacitor/core';
 import { computeDay, localYMD, PRAYER_ORDER, type PrayerName } from '@misbaha/prayer';
@@ -24,7 +24,9 @@ const withTimeout = <T,>(p: Promise<T>, ms = 20000): Promise<T> =>
 export const isNativeApp = (): boolean => Capacitor.isNativePlatform();
 
 const CHANNEL = 'adhan';
-const DAYS_AHEAD = 7;
+const DAYS_AHEAD = 30;
+/** Prayer alert ids are below this; the Dua of the Day reminders use 1000 and up, so each can be rebuilt without touching the other. */
+export const PRAYER_ID_LIMIT = 1000;
 /** sunrise is not a prayer, so it gets no alert */
 const ALERT_PRAYERS: PrayerName[] = PRAYER_ORDER.filter((p) => p !== 'sunrise');
 
@@ -72,7 +74,8 @@ export async function cancelAdhanAlerts(): Promise<void> {
   if (!isNativeApp()) return;
   const { LN } = await plugin();
   const pending = await LN.getPending();
-  if (pending.notifications.length) await LN.cancel({ notifications: pending.notifications });
+  const mine = pending.notifications.filter((x) => x.id < PRAYER_ID_LIMIT);
+  if (mine.length) await LN.cancel({ notifications: mine });
 }
 
 /** (Re)builds the schedule from the current settings. Safe to call often. */

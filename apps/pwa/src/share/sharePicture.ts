@@ -44,3 +44,30 @@ export function themeColors() {
   const v = (n: string) => cs.getPropertyValue(n).trim();
   return { bg: v('--bg') || '#0B1F2A', surface: v('--surface') || '#12303D', accent: v('--accent') || '#E0B24F', text: v('--text') || '#EAF2EF', muted: v('--muted') || '#9DB3B0' };
 }
+
+/** Shares plain text (for example the app link) through the phone's share sheet; falls back to copying. Returns what happened. */
+export async function shareText(o: { text: string; title: string }): Promise<'shared' | 'copied'> {
+  if (Capacitor.isNativePlatform()) {
+    const { Share } = await import('@capacitor/share');
+    try { await Share.share({ title: o.title, text: o.text, dialogTitle: o.title }); }
+    catch (e) {
+      if (/cancel/i.test(String((e as Error)?.message ?? e))) { const a = new Error('cancelled'); a.name = 'AbortError'; throw a; }
+      throw e;
+    }
+    return 'shared';
+  }
+  if (navigator.share) { await navigator.share({ text: o.text, title: o.title }); return 'shared'; }
+  await navigator.clipboard.writeText(o.text);
+  return 'copied';
+}
+
+/** Saves a picture. Android app: into the phone's Documents folder. Browser: a normal download. Returns where it went. */
+export async function savePicture(blob: Blob, filename: string): Promise<string> {
+  if (Capacitor.isNativePlatform()) {
+    const { Filesystem, Directory } = await import('@capacitor/filesystem');
+    const r = await Filesystem.writeFile({ path: filename, data: await blobToBase64(blob), directory: Directory.Documents, recursive: true });
+    return r.uri;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  return filename;
+}

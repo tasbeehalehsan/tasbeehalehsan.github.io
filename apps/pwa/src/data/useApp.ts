@@ -19,16 +19,18 @@ export function useApp() {
   const [neverAsk, setNeverAsk] = useState(false);
   const [roundFlash, setRoundFlash] = useState(0);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [exitDay, setExitDayState] = useState('');
   const storage = useRef<Storage | null>(null);
 
   useEffect(() => {
     let alive = true;
     openStorage().then(async (s) => {
       storage.current = s;
-      const [ev, st, ls, na] = await Promise.all([
-        s.loadEvents(), s.loadSettings(), s.loadKV<number | null>('supportLastShown', null), s.loadKV<boolean>('supportNever', false),
+      const [ev, st, ls, na, xd] = await Promise.all([
+        s.loadEvents(), s.loadSettings(), s.loadKV<number | null>('supportLastShown', null), s.loadKV<boolean>('supportNever', false), s.loadKV<string>('exitSummaryDay', ''),
       ]);
       if (!alive) return;
+      setExitDayState(xd);
       setEvents(ev); setSettings(st); setLastShown(ls); setNeverAsk(na); setPersistent(s.persistent); setReady(true);
     });
     return () => { alive = false; };
@@ -68,6 +70,10 @@ export function useApp() {
     }
   }, [append, def, cur.round, buzz, events, neverAsk, lastShown, today]);
 
+  /** One counted dua read or azkar step. Stored as a normal tap on a pseudo id (dua:<id>, azkar:<id>), so totals, streak and the account include it. */
+  const countOther = useCallback((tasbeehId: string) => { append('tap', tasbeehId); buzz(12); }, [append, buzz]);
+  const markExitSummary = useCallback((day: string) => { setExitDayState(day); storage.current?.saveKV('exitSummaryDay', day); }, []);
+
   const minus = useCallback(() => { if (cur.round > 0) append('minus', def.id); }, [append, def.id, cur.round]);
   const reset = useCallback(() => { if (cur.round > 0) append('reset', def.id); }, [append, def.id, cur.round]);
   const undo = useCallback(() => {
@@ -100,6 +106,6 @@ export function useApp() {
   const removeTasbeeh = useCallback((id: string) => {
     update({ customTasbeehs: settings.customTasbeehs.filter((d) => d.id !== id), ...(settings.activeTasbeehId === id ? { activeTasbeehId: DEFAULT_TASBEEHS[0].id } : {}) });
   }, [settings.customTasbeehs, settings.activeTasbeehId, update]);
-  return { ready, persistent, settings, update, def, tasbeehs, addTasbeeh, removeTasbeeh, cur, today, week, month, perTasbeeh, perTasbeehToday, streakDays, total, canUndo, tap, minus, reset, undo, roundFlash, supportOpen, setSupportOpen, closeSupport, events };
+  return { ready, persistent, settings, update, def, tasbeehs, addTasbeeh, removeTasbeeh, cur, today, week, month, perTasbeeh, perTasbeehToday, streakDays, total, canUndo, tap, minus, reset, undo, roundFlash, countOther, exitDay, markExitSummary, supportOpen, setSupportOpen, closeSupport, events };
 }
 export type AppApi = ReturnType<typeof useApp>;

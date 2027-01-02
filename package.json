@@ -1,13 +1,13 @@
 {
   "name": "misbaha",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.5.0",
   "workspaces": [
     "packages/*",
     "apps/*"
   ],
   "scripts": {
-    "test": "npm run test -w @misbaha/core && npm run test -w @misbaha/prayer && npm run test -w @misbaha/pwa",
+    "test": "npm run test -w @misbaha/core && npm run test -w @misbaha/prayer && npm run test -w @misbaha/content && npm run test -w @misbaha/pwa",
     "dev": "npm run dev -w @misbaha/pwa",
     "build": "npm run build -w @misbaha/pwa",
     "typecheck": "npm run typecheck -w @misbaha/core && npm run typecheck -w @misbaha/pwa"

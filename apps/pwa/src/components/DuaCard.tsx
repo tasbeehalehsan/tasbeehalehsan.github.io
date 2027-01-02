@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { APP_CONFIG } from '../config/app.config';
 import { renderDuaImage } from '../share/duaImage';
 import { sharePicture, themeColors } from '../share/sharePicture';
-import { dayNumber, duaIndexForDay } from '@misbaha/core';
+import { dayNumber, duaCountId, duaIndexForDay } from '@misbaha/core';
 import { DUAS } from '@misbaha/content';
 import type { Dua } from '@misbaha/content';
 import { localYMD } from '@misbaha/prayer';
@@ -13,7 +13,7 @@ import { useNow } from '../data/useNow';
 const meaning = (d: Dua, lang: string) => (lang === 'ur' ? d.ur : d.en);
 
 /** Home card showing today's dua; tapping opens the full dua with browse buttons. */
-export function DuaCard({ app }: { app: AppApi }) {
+export function DuaCard({ app, openSignal = 0 }: { app: AppApi; openSignal?: number }) {
   const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const now = useNow(60000);
@@ -21,6 +21,8 @@ export function DuaCard({ app }: { app: AppApi }) {
   const today = dayNumber(ymd.y, ymd.m, ymd.d);
   const idx = useMemo(() => duaIndexForDay(DUAS.length, today), [today]);
   const d = DUAS[idx];
+  // A tap on the Dua of the Day reminder opens today's dua.
+  useEffect(() => { if (openSignal > 0) setOpen(true); }, [openSignal]);
   return (
     <>
       <button className="card" data-testid="dua-card" onClick={() => setOpen(true)} style={{ padding: '12px 16px', textAlign: 'start', display: 'flex', flexDirection: 'column', gap: 4, lineHeight: lang === 'en' ? 1.4 : 1.8 }}>
@@ -35,8 +37,10 @@ export function DuaCard({ app }: { app: AppApi }) {
   );
 }
 
-function DuaSheet({ app, dua: d, onClose }: { app: AppApi; dua: Dua; onClose: () => void }) {
+export function DuaSheet({ app, dua: d, onClose, heading }: { app: AppApi; dua: Dua; onClose: () => void; heading?: string }) {
   const { t, n, lang } = useI18n();
+  const head = heading ?? t('duaOfDay');
+  const readId = duaCountId(d.id);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -53,9 +57,9 @@ function DuaSheet({ app, dua: d, onClose }: { app: AppApi; dua: Dua; onClose: ()
     setBusy(true);
     try {
       const blob = await renderDuaImage({
-        dua: d, lang, title: t('duaOfDay'), colors: themeColors(),
+        dua: d, lang, title: head, colors: themeColors(),
       });
-      const r = await sharePicture({ blob, filename: 'dua-of-the-day.png', text: postText, title: t('duaOfDay') });
+      const r = await sharePicture({ blob, filename: 'dua-of-the-day.png', text: postText, title: head });
       if (r === 'saved') flash(t('shareFallback'));
     } catch (e) {
       if ((e as Error)?.name !== 'AbortError') flash(`${t('shareFailed')} (${String((e as Error)?.message ?? e).slice(0, 60)})`);
@@ -63,10 +67,10 @@ function DuaSheet({ app, dua: d, onClose }: { app: AppApi; dua: Dua; onClose: ()
   };
   return (
     <div className="sheet-back" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={t('duaOfDay')} data-testid="dua-sheet" onClick={(e) => e.stopPropagation()} style={{ maxHeight: '92vh', overflowY: 'auto', lineHeight: lang === 'en' ? 1.5 : 1.9 }}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={head} data-testid="dua-sheet" onClick={(e) => e.stopPropagation()} style={{ maxHeight: '92vh', overflowY: 'auto', lineHeight: lang === 'en' ? 1.5 : 1.9 }}>
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <b style={{ color: 'var(--accent)', fontSize: '1.125rem' }}>{t('duaOfDay')}</b>
-          <button className="chip" style={{ height: 40, padding: '0 14px' }} onClick={onClose}>{t('close')}</button>
+          <b style={{ color: 'var(--accent)', fontSize: '1.125rem' }}>{head}</b>
+          <button className="chip" data-overlay-close style={{ height: 40, padding: '0 14px' }} onClick={onClose}>{t('close')}</button>
         </div>
         {lang === 'en' && <div className="muted" style={{ fontSize: '.8125rem' }}>{d.title} · {d.occasion}</div>}
         <div className="ar" lang="ar" dir="rtl" data-testid="dua-arabic" style={{ fontSize: d.arabic.length > 160 ? '1.375rem' : '1.75rem', lineHeight: 2.1, textAlign: 'center', color: 'var(--accent)' }}>{d.arabic}</div>
@@ -77,6 +81,12 @@ function DuaSheet({ app, dua: d, onClose }: { app: AppApi; dua: Dua; onClose: ()
         </div>
         <div style={{ fontSize: '.875rem' }}><span className="muted">{t('duaSource')}: </span><b>{d.ref}</b></div>
         <div className="muted" style={{ fontSize: '.8125rem' }}>{t('duaPrayHint')}</div>
+        <div className="card" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button className="btn primary" style={{ height: 48, flex: 1, padding: '0 12px' }} data-testid="dua-read" onClick={() => app.countOther(readId)}>✓ {t('readThisDua')}</button>
+          <span style={{ fontSize: '.75rem', lineHeight: 1.5, textAlign: 'center' }} className="muted" data-testid="dua-read-stats">
+            {t('readToday')}: <b style={{ color: 'var(--text)' }}>{n(app.perTasbeehToday.get(readId) ?? 0)}</b><br />{t('readTotal')}: <b style={{ color: 'var(--text)' }}>{n(app.perTasbeeh.get(readId) ?? 0)}</b>
+          </span>
+        </div>
         <div className="row" style={{ gap: 10 }}>
           <button className="chip" style={{ height: 48, flex: 1, justifyContent: 'center' }} data-testid="dua-copy" onClick={copy}>{t('copy')}</button>
           <button className="btn primary" style={{ height: 48, flex: 1 }} data-testid="dua-share" disabled={busy} onClick={share}>{busy ? t('sharing') : t('share')}</button>

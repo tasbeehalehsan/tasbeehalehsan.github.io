@@ -4,7 +4,8 @@ import { APP_CONFIG } from '../config/app.config';
 import { LANGS } from '../i18n/strings';
 import type { AppApi } from '../data/useApp';
 import { useI18n } from '../i18n';
-import { IconChevronR } from './icons';
+import { IconChevronR, IconQr } from './icons';
+import { isNativeApp, requestAlertPermission } from '../native/adhan';
 
 const Opt = ({ on, onClick, title, hint, children }: { on: boolean; onClick: () => void; title: string; hint?: string; children: React.ReactNode }) => (
   <button className="opt" aria-pressed={on} onClick={onClick}>
@@ -45,9 +46,15 @@ function GoalEditor({ label, id, value, presets, onChange }: { label: string; id
   );
 }
 
-export function Settings({ app }: { app: AppApi }) {
+export function Settings({ app, onShare }: { app: AppApi; onShare: () => void }) {
   const { t } = useI18n();
   const s = app.settings;
+  const [remNote, setRemNote] = useState('');
+  const onOff = (v: boolean, set: (x: boolean) => void) => <span className="seg">{([[true, 'on'], [false, 'off']] as const).map(([x, k]) => <button key={k} aria-pressed={v === x} onClick={() => set(x)}>{t(k)}</button>)}</span>;
+  const setReminder = async (on: boolean) => {
+    app.update({ duaReminder: on }); setRemNote('');
+    if (on && isNativeApp() && !(await requestAlertPermission())) setRemNote(t('reminderNeedsPermission'));
+  };
   const style = (v: CounterStyle) => () => app.update({ counterStyle: v });
   const pat = (v: PatternStyle) => () => app.update({ pattern: v });
   const theme = (v: ThemeId) => () => app.update({ theme: v });
@@ -105,6 +112,34 @@ export function Settings({ app }: { app: AppApi }) {
           <GoalEditor id="goal-weekly" label={t('weeklyGoal')} value={s.weeklyGoal} presets={[300, 700, 2100]} onChange={(v) => app.update({ weeklyGoal: v })} />
           <GoalEditor id="goal-monthly" label={t('monthlyGoal')} value={s.monthlyGoal} presets={[1000, 3000, 10000]} onChange={(v) => app.update({ monthlyGoal: v })} />
         </div>
+      </section>
+      <section>
+        {head(t('settingsDuas'))}
+        <div className="card list" style={{ overflow: 'hidden' }}>
+          <div data-testid="set-reminder"><span style={{ minWidth: 0 }}>{t('duaReminder')}<br /><span className="muted" style={{ fontSize: '.75rem' }}>{t('duaReminderHint')}</span></span>{onOff(s.duaReminder, (v) => { void setReminder(v); })}</div>
+          {s.duaReminder && <div><span>{t('reminderWhen')}</span>
+            <span className="seg">{([['maghrib', 'afterMaghrib'], ['fixed', 'fixedTime']] as const).map(([v, k]) => <button key={v} data-testid={`rem-${v}`} aria-pressed={s.duaReminderMode === v} onClick={() => app.update({ duaReminderMode: v })}>{t(k)}</button>)}</span></div>}
+          {s.duaReminder && s.duaReminderMode === 'fixed' && <div><label htmlFor="rem-time">{t('reminderTimeLabel')}</label>
+            <input id="rem-time" data-testid="rem-time" type="time" value={s.duaReminderTime} onChange={(e) => e.target.value && app.update({ duaReminderTime: e.target.value })} style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 10, height: 40, padding: '0 10px', font: 'inherit' }} /></div>}
+        </div>
+        {s.duaReminder && s.duaReminderMode === 'maghrib' && <div className="muted" style={{ fontSize: '.75rem', marginTop: 6 }}>{t('reminderMaghribNote')}</div>}
+        {!isNativeApp() && <div className="muted" style={{ fontSize: '.75rem', marginTop: 6 }}>{t('appOnlyNote')}</div>}
+        {remNote && <div role="status" style={{ fontSize: '.8125rem', marginTop: 6, color: 'var(--accent)' }}>{remNote}</div>}
+      </section>
+      <section>
+        {head(t('settingsAccount'))}
+        <div className="card list" style={{ overflow: 'hidden' }}>
+          <div data-testid="set-ledger"><span>{t('showAccount')}</span>{onOff(s.ledgerVisible, (v) => app.update({ ledgerVisible: v }))}</div>
+          <div data-testid="set-exit"><span style={{ minWidth: 0 }}>{t('exitSummary')}<br /><span className="muted" style={{ fontSize: '.75rem' }}>{t('exitSummaryHint')}</span></span>{onOff(s.exitSummary, (v) => app.update({ exitSummary: v }))}</div>
+        </div>
+      </section>
+      <section>
+        {head(t('settingsShare'))}
+        <button className="card" data-testid="settings-share" onClick={onShare} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', width: '100%', textAlign: 'start' }}>
+          <span style={{ color: 'var(--accent)', display: 'inline-flex' }}><IconQr size={24} /></span>
+          <span style={{ flex: 1 }}><b>{t('shareApp')}</b><br /><span className="muted" style={{ fontSize: '.75rem' }}>{t('shareAppSub')}</span></span>
+          <span className="flip"><IconChevronR size={20} /></span>
+        </button>
       </section>
       {APP_CONFIG.support.enabled && (
         <button className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderColor: 'var(--accent)', textAlign: 'start' }} onClick={() => app.setSupportOpen(true)}>

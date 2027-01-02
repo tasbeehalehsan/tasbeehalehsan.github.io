@@ -12,3 +12,8 @@ export const IconGear = mk(<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12
 export const IconPlus = mk(<path d="M12 5v14M5 12h14" />);
 export const IconClock = mk(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>);
 export const IconCompass = mk(<><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></>);
+export const IconQr = mk(<><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" /></>);
+export const IconBook = mk(<><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19V5M9 7h6M9 11h6" /></>);
+export const IconSearch = mk(<><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>);
+export const IconCheck = mk(<path d="m5 12.5 4.5 4.5L19 7" />);
+export const IconTap = mk(<><path d="M9 11V5a2 2 0 0 1 4 0v6" /><path d="M13 10.5a2 2 0 0 1 4 0V13a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4 14a1.6 1.6 0 0 1 2.6-1.8L9 14" /></>);

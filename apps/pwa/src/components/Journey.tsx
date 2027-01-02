@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { countsByDay, dayKey } from '@misbaha/core';
+import { countsByDay, dayKey, groupTotals } from '@misbaha/core';
 import type { AppApi } from '../data/useApp';
 import { useI18n } from '../i18n';
 import { APP_CONFIG } from '../config/app.config';
 import { renderJourneyImage } from '../share/journeyImage';
 import { sharePicture, themeColors } from '../share/sharePicture';
+import { GoodDeedAccount, GoodDeedCard } from './GoodDeed';
 
 export function Journey({ app }: { app: AppApi }) {
   const { t, n, lang } = useI18n();
@@ -20,7 +21,15 @@ export function Journey({ app }: { app: AppApi }) {
     return out;
   }, [app.events, tz, lang]);
   const max = Math.max(1, ...days.map((d) => d.v));
+  const [account, setAccount] = useState(false);
   const [busy, setBusy] = useState(false);
+  const rows = useMemo(() => {
+    const today = new Map(groupTotals(app.perTasbeehToday).map((r) => [r.key, r.count]));
+    return groupTotals(app.perTasbeeh).map((r) => {
+      const def = app.tasbeehs.find((d) => d.id === r.key);
+      return { key: r.key, name: r.key === 'duas' ? t('groupDuas') : r.key === 'azkar' ? t('groupAzkar') : def ? (def.name ?? t(def.nameKey)) : t('otherLabel'), v: r.count, today: today.get(r.key) ?? 0 };
+    });
+  }, [app.perTasbeeh, app.perTasbeehToday, app.tasbeehs, t]);
   const [note, setNote] = useState('');
   const flash = (m: string) => { setNote(m); setTimeout(() => setNote(''), 2500); };
   const shareJourney = async () => {
@@ -53,6 +62,8 @@ export function Journey({ app }: { app: AppApi }) {
         <button className="chip" data-testid="journey-share" disabled={busy} onClick={shareJourney}>{busy ? t('sharing') : t('share')}</button>
       </div>
       {note && <div className="muted" role="status" style={{ fontSize: '.8125rem' }}>{note}</div>}
+      {app.settings.ledgerVisible && <GoodDeedCard app={app} onOpen={() => setAccount(true)} />}
+      {account && <GoodDeedAccount app={app} onClose={() => setAccount(false)} />}
       <div className="row" style={{ gap: 10 }}>{tile(t('today'), n(app.today))}{tile(t('streak'), `${n(app.streakDays)}`)}</div>
       <div className="row" style={{ gap: 10 }}>{tile(t('total'), n(app.total))}{tile(app.def.name ?? t(app.def.nameKey), n(app.cur.lifetime))}</div>
       <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -83,15 +94,15 @@ export function Journey({ app }: { app: AppApi }) {
       </div>
       <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="muted" style={{ fontSize: '.8125rem' }}>{t('perTasbeeh')}</div>
-        {app.tasbeehs.filter((d) => (app.perTasbeeh.get(d.id) ?? 0) > 0).sort((a, b) => (app.perTasbeeh.get(b.id) ?? 0) - (app.perTasbeeh.get(a.id) ?? 0)).map((d) => {
-          const v = app.perTasbeeh.get(d.id) ?? 0, top = Math.max(1, ...Array.from(app.perTasbeeh.values()));
+        {rows.map((r) => {
+          const top = Math.max(1, ...rows.map((x) => x.v));
           return (
-            <div key={d.id}>
+            <div key={r.key}>
               <div className="row" style={{ justifyContent: 'space-between', gap: 8, fontSize: '.875rem' }}>
-                <span style={{ minWidth: 0 }}>{d.name ?? t(d.nameKey)}</span>
-                <span style={{ flexShrink: 0 }}><b>{n(v)}</b> <span className="muted">· {n(app.perTasbeehToday.get(d.id) ?? 0)} {t('today')}</span></span>
+                <span style={{ minWidth: 0 }}>{r.name}</span>
+                <span style={{ flexShrink: 0 }}><b>{n(r.v)}</b> <span className="muted">· {n(r.today)} {t('today')}</span></span>
               </div>
-              <div style={{ height: 6, borderRadius: 3, background: 'var(--track)', marginTop: 4 }}><div style={{ height: '100%', width: `${Math.round((v / top) * 100)}%`, background: 'var(--accent2)', borderRadius: 3 }} /></div>
+              <div style={{ height: 6, borderRadius: 3, background: 'var(--track)', marginTop: 4 }}><div style={{ height: '100%', width: `${Math.round((r.v / top) * 100)}%`, background: 'var(--accent2)', borderRadius: 3 }} /></div>
             </div>
           );
         })}

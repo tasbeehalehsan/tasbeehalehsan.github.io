@@ -1,4 +1,5 @@
 import type { LangId } from '@misbaha/core';
+import { ar2, en2, ur2 } from './strings2';
 
 /** Draft translations (Claude). Native-speaker review needed before release. */
 type Dict = Record<string, string>;
@@ -173,7 +174,7 @@ const ur: Dict = {
   greeting: 'السلام علیکم', blessing: 'اللہ آپ کے تمام اذکار قبول فرمائے',
 };
 
-export const STRINGS: Record<LangId, Dict> = { en, ar, ur };
+export const STRINGS: Record<LangId, Dict> = { en: { ...en, ...en2 }, ar: { ...ar, ...ar2 }, ur: { ...ur, ...ur2 } };
 export const LANGS: { id: LangId; native: string; dir: 'ltr' | 'rtl' }[] = [
   { id: 'ar', native: 'العربية', dir: 'rtl' },
   { id: 'en', native: 'English', dir: 'ltr' },

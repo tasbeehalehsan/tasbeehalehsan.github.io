@@ -214,3 +214,25 @@ describe('dua of the day', () => {
     for (const l of ['en', 'ar', 'ur']) expect(new Set(Array.from({ length: 12 }, (_, k) => hijriMonthName(k + 1, l))).size).toBe(12);
   });
 });
+
+import { hasanatOf, groupTotals, groupOf, duaCountId, azkarCountId, allTimeTotal as allTotal, makeEvent as mkEv, totalsByTasbeeh as perId, todayCount as todayN } from './index';
+describe('good deed account', () => {
+  it('is ten per count, never negative', () => {
+    expect(hasanatOf(1480)).toBe(14800);
+    expect(hasanatOf(0)).toBe(0);
+    expect(hasanatOf(-5)).toBe(0);
+  });
+  it('dua reads and azkar are ordinary counts, so they reach the lifetime total and today', () => {
+    const now = Date.UTC(2027, 0, 2, 10);
+    const ev = [mkEv('subhanallah', 'tap', now), mkEv(duaCountId('d01'), 'tap', now), mkEv(azkarCountId('istighfar'), 'tap', now), mkEv(azkarCountId('istighfar'), 'tap', now)];
+    expect(allTotal(ev)).toBe(4);
+    expect(todayN(ev, now, 240)).toBe(4);
+    expect(hasanatOf(allTotal(ev))).toBe(40);
+  });
+  it('groups dua and azkar ids into one row each', () => {
+    const rows = groupTotals(new Map([['subhanallah', 5], ['dua:d01', 2], ['dua:d02', 3], ['azkar:x', 1], ['free', 0]]));
+    expect(rows.map((r) => [r.key, r.count])).toEqual([['subhanallah', 5], ['duas', 5], ['azkar', 1]]);
+    expect(groupOf('azkar:y')).toBe('azkar');
+    expect(perId([]).size).toBe(0);
+  });
+});

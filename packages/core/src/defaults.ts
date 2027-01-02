@@ -45,4 +45,9 @@ export const DEFAULT_SETTINGS: Settings = {
   prayerOffsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   hour12: true,
   hijriAdjust: 0,
+  duaReminder: true,
+  duaReminderMode: 'maghrib',
+  duaReminderTime: '19:00',
+  ledgerVisible: true,
+  exitSummary: true,
 };
